@@ -1,4 +1,14 @@
 User-agent: *
 Allow: /
+Disallow: /board-admin.html
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: Mediapartners-Google
+Allow: /
+
+User-agent: AdsBot-Google
+Allow: /
 
 Sitemap: https://jerica.pro/sitemap.xml
