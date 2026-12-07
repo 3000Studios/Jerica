@@ -53,7 +53,7 @@
     spider.x = W * .72; spider.len = H * .18;
   }
   function resize(){
-    DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+    DPR = document.body.classList.contains('gfx-low') ? 1 : Math.min(window.devicePixelRatio || 1, 1.5); /* Settings: Low detail renders the web at 1x */
     W = window.innerWidth; H = window.innerHeight;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -222,7 +222,9 @@
     for(var k = 0; k < 3; k++) spawnBat(e.clientX, e.clientY - k * 12, Math.random() < .5 ? 1 : -1, true);
   }, {passive:true});
   var NOWEB = document.body.hasAttribute('data-noweb');
-  if(NOWEB){ cv.remove(); } else { resize(); if(!RM) requestAnimationFrame(loop); }
+  if(NOWEB){ cv.remove(); }
+  else if(document.body.classList.contains('no-anim')){ resize(); draw(0); /* Settings: animations off — one static frame, no loop */ }
+  else { resize(); if(!RM) requestAnimationFrame(loop); }
 
   /* =====================================================================
      THE GATE — home-page intro: black doors, lightning, original riff

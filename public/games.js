@@ -11,6 +11,14 @@ function audio(){
   if(AC && AC.state === 'suspended') AC.resume();
   return AC;
 }
+/* master SFX bus — its level follows Settings > Game sounds (window.JPSFX) */
+var SFXG = null;
+function sfxOut(){
+  var ac = audio(); if(!ac) return null;
+  if(!SFXG){ SFXG = ac.createGain(); SFXG.connect(ac.destination); }
+  SFXG.gain.value = (typeof window.JPSFX === 'function') ? window.JPSFX() : 1;
+  return SFXG;
+}
 function tone(freq, t, dur, type, gain, slideTo){
   var ac = audio(); if(!ac) return;
   var o = ac.createOscillator(), g = ac.createGain();
@@ -18,7 +26,7 @@ function tone(freq, t, dur, type, gain, slideTo){
   if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
   g.gain.setValueAtTime(gain || .12, t);
   g.gain.exponentialRampToValueAtTime(.001, t + dur);
-  o.connect(g); g.connect(ac.destination);
+  o.connect(g); g.connect(sfxOut());
   o.start(t); o.stop(t + dur + .02);
 }
 function noiseHit(t, dur, freq, gain){
@@ -29,7 +37,7 @@ function noiseHit(t, dur, freq, gain){
   var src = ac.createBufferSource(); src.buffer = buf;
   var f = ac.createBiquadFilter(); f.type='highpass'; f.frequency.value = freq||6000;
   var g = ac.createGain(); g.gain.value = gain||.08;
-  src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t);
+  src.connect(f); f.connect(g); g.connect(sfxOut()); src.start(t);
 }
 function kick(t){ tone(150, t, .14, 'sine', .30, 45); }
 function snare(t){ noiseHit(t, .12, 1600, .16); tone(190, t, .08, 'triangle', .10); }

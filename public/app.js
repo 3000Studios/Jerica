@@ -20,6 +20,37 @@
     }).join('');
   }
 
+  /* ----- settings (persisted in localStorage, applied on every page) -----
+     Views: button layout show/hide + text size. Sounds: background-music
+     on/off + volume, game-sound volume. Graphics: animations, floaties,
+     background video, detail level. Every control is wired to a real
+     effect below — no dead toggles. */
+  var SET = { uiHidden:false, textSize:'m', musicOn:true, musicVol:85, sfxVol:80,
+              anim:true, floaties:true, bgVideo:true, detail:'high' };
+  try{
+    var _sv = JSON.parse(localStorage.getItem('jp:settings') || 'null');
+    if(_sv){ for(var _k in SET){ if(_k in _sv) SET[_k] = _sv[_k]; } }
+  }catch(e){}
+  function saveSet(){ try{ localStorage.setItem('jp:settings', JSON.stringify(SET)); }catch(e){} }
+  /* game SFX loudness 0..1, read live by games.js / arcade.js / vamp.js */
+  window.JPSFX = function(){ return (SET.sfxVol|0) / 100; };
+  function applyChrome(){
+    document.body.classList.toggle('ui-hidden', !!SET.uiHidden);
+    document.documentElement.classList.toggle('txt-l', SET.textSize === 'l');
+    document.documentElement.classList.toggle('txt-xl', SET.textSize === 'xl');
+    document.body.classList.toggle('no-anim', !SET.anim);
+    document.body.classList.toggle('no-floaties', !SET.floaties);
+    document.body.classList.toggle('no-vbg', !SET.bgVideo);
+    document.body.classList.toggle('gfx-low', SET.detail === 'low');
+    var tg = document.getElementById('uiToggle');
+    if(tg){
+      tg.setAttribute('aria-pressed', SET.uiHidden ? 'true' : 'false');
+      tg.textContent = SET.uiHidden ? '🙈' : '👁️';
+      tg.setAttribute('aria-label', SET.uiHidden ? 'Show buttons and menus' : 'Hide buttons and menus');
+    }
+  }
+  applyChrome();
+
   /* ----- live wallpaper + floaties ----- */
   if(!document.querySelector('.wallpaper')){
     var wp = document.createElement('div'); wp.className='wallpaper'; wp.setAttribute('aria-hidden','true');
@@ -51,6 +82,23 @@
       '<a href="/games.html">🎮 The Arcade</a>' +
       '<a href="/studio.html">🎨 Maker Studio</a>' +
       '<a href="/friends.html">💛 Friends Zone</a></nav>' +
+      '<div class="set-box" role="group" aria-label="Settings">' +
+      '<h3 class="set-h">⚙️ SETTINGS</h3>' +
+      '<p class="set-sub">Views</p>' +
+      '<label class="set-row"><span>Show buttons &amp; menus</span><input type="checkbox" id="setUi"></label>' +
+      '<div class="set-row"><span>Text size</span><span class="seg" role="group" aria-label="Text size">' +
+      '<button type="button" data-ts="m">A</button><button type="button" data-ts="l">A+</button><button type="button" data-ts="xl">A++</button></span></div>' +
+      '<p class="set-sub">Sounds</p>' +
+      '<label class="set-row"><span>Music</span><input type="checkbox" id="setMusic"></label>' +
+      '<label class="set-row"><span>Music volume</span><input type="range" id="setMusicVol" min="0" max="100" step="1" aria-label="Music volume"></label>' +
+      '<label class="set-row"><span>Game sounds</span><input type="range" id="setSfxVol" min="0" max="100" step="1" aria-label="Game sound volume"></label>' +
+      '<p class="set-sub">Graphics</p>' +
+      '<label class="set-row"><span>Animations</span><input type="checkbox" id="setAnim"></label>' +
+      '<label class="set-row"><span>Floating shapes</span><input type="checkbox" id="setFloat"></label>' +
+      '<label class="set-row"><span>Background video</span><input type="checkbox" id="setBg"></label>' +
+      '<div class="set-row"><span>Detail</span><span class="seg" role="group" aria-label="Graphics detail">' +
+      '<button type="button" data-dt="high">High</button><button type="button" data-dt="low">Low</button></span></div>' +
+      '</div>' +
       '<p class="pop-note">stay spooky — no boring allowed 🦇</p></div>';
     document.body.appendChild(pop);
     var burger = document.getElementById('burger');
@@ -62,7 +110,47 @@
     burger.addEventListener('click', function(){ setPop(!pop.classList.contains('open')); });
     pop.addEventListener('click', function(e){ if(e.target.hasAttribute('data-close')) setPop(false); });
     document.addEventListener('keydown', function(e){ if(e.key==='Escape') setPop(false); });
+
+    /* ----- settings wiring (controls reflect + drive the SET state) ----- */
+    function syncSetUI(){
+      var q = function(id){ return document.getElementById(id); };
+      if(q('setUi')) q('setUi').checked = !SET.uiHidden;
+      if(q('setMusic')) q('setMusic').checked = !!SET.musicOn;
+      if(q('setMusicVol')) q('setMusicVol').value = SET.musicVol;
+      if(q('setSfxVol')) q('setSfxVol').value = SET.sfxVol;
+      if(q('setAnim')) q('setAnim').checked = !!SET.anim;
+      if(q('setFloat')) q('setFloat').checked = !!SET.floaties;
+      if(q('setBg')) q('setBg').checked = !!SET.bgVideo;
+      Array.prototype.forEach.call(pop.querySelectorAll('[data-ts]'), function(b){ b.classList.toggle('on', b.getAttribute('data-ts') === SET.textSize); });
+      Array.prototype.forEach.call(pop.querySelectorAll('[data-dt]'), function(b){ b.classList.toggle('on', b.getAttribute('data-dt') === SET.detail); });
+    }
+    window.JPSyncSettings = syncSetUI;
+    function bindSet(id, ev, fn){ var el = document.getElementById(id); if(el) el.addEventListener(ev, fn); }
+    bindSet('setUi', 'change', function(){ SET.uiHidden = !this.checked; saveSet(); applyChrome(); });
+    bindSet('setMusic', 'change', function(){ SET.musicOn = this.checked; saveSet(); if(window.JPApplyMusic) window.JPApplyMusic(); });
+    bindSet('setMusicVol', 'input', function(){ SET.musicVol = +this.value; saveSet(); if(window.JPApplyMusic) window.JPApplyMusic(); });
+    bindSet('setSfxVol', 'input', function(){ SET.sfxVol = +this.value; saveSet(); });
+    bindSet('setAnim', 'change', function(){ SET.anim = this.checked; saveSet(); applyChrome(); });
+    bindSet('setFloat', 'change', function(){ SET.floaties = this.checked; saveSet(); applyChrome(); });
+    bindSet('setBg', 'change', function(){ SET.bgVideo = this.checked; saveSet(); applyChrome(); if(window.JPApplyBgVideo) window.JPApplyBgVideo(); });
+    Array.prototype.forEach.call(pop.querySelectorAll('[data-ts]'), function(b){
+      b.addEventListener('click', function(){ SET.textSize = b.getAttribute('data-ts'); saveSet(); applyChrome(); syncSetUI(); });
+    });
+    Array.prototype.forEach.call(pop.querySelectorAll('[data-dt]'), function(b){
+      b.addEventListener('click', function(){ SET.detail = b.getAttribute('data-dt'); saveSet(); applyChrome(); syncSetUI(); });
+    });
+    syncSetUI();
   }
+
+  /* ----- hide/show UI toggle — always visible, even when the UI is hidden ----- */
+  var uiTg = document.createElement('button');
+  uiTg.id = 'uiToggle'; uiTg.className = 'ui-toggle'; uiTg.type = 'button';
+  document.body.appendChild(uiTg);
+  uiTg.addEventListener('click', function(){
+    SET.uiHidden = !SET.uiHidden; saveSet(); applyChrome();
+    if(window.JPSyncSettings) window.JPSyncSettings();
+  });
+  applyChrome();
 
 
   /* ----- footer ----- */
@@ -125,7 +213,7 @@
   function nextVid(){ if(!bag.length){ bag = shuffled(); if(cur && bag[0].id === cur.id) bag.push(bag.shift()); } return bag.shift(); }
   var cur = nextVid();
   document.body.classList.add('has-vbg');
-  document.body.setAttribute('data-noweb', '');
+  if(SET.bgVideo) document.body.setAttribute('data-noweb', '');
   var vbg = document.createElement('div'); vbg.className = 'vbg'; vbg.setAttribute('aria-hidden', 'true');
   var ifr = document.createElement('iframe');
   ifr.title = 'Background video'; ifr.tabIndex = -1;
@@ -140,7 +228,8 @@
   ifr.addEventListener('load', function(){
     try{ ifr.contentWindow.postMessage(JSON.stringify({event:'listening', id:1, channel:'widget'}), '*'); }catch(e){}
     cmd('addEventListener', ['onStateChange']);
-    if(soundOn && !held){ cmd('unMute'); cmd('setVolume', [85]); }
+    if(!SET.bgVideo) cmd('pauseVideo');
+    if(soundOn && !held){ cmd('unMute'); cmd('setVolume', [SET.musicVol]); }
   });
 
   var bar = document.createElement('div');
@@ -153,10 +242,10 @@
   var elT = document.getElementById('vbTitle'), elS = document.getElementById('vbSound');
   elT.textContent = cur.t;
   function setSound(on){
-    soundOn = on;
-    elS.textContent = on ? '🔊 SOUND ON' : '🔇 TAP FOR SOUND';
-    elS.setAttribute('aria-pressed', on ? 'true' : 'false');
-    if(on && !held){ cmd('unMute'); cmd('setVolume', [85]); cmd('playVideo'); } else cmd('mute');
+    soundOn = !!on && !!SET.musicOn; /* Settings > Music is the master switch */
+    elS.textContent = soundOn ? '🔊 SOUND ON' : '🔇 TAP FOR SOUND';
+    elS.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+    if(soundOn && !held){ cmd('unMute'); cmd('setVolume', [SET.musicVol]); cmd('playVideo'); } else cmd('mute');
   }
   function play(v){ cur = v; elT.textContent = v.t; cmd('loadVideoById', [{videoId: v.id}]); if(soundOn && !held){ cmd('unMute'); } }
   window.addEventListener('message', function(e){
@@ -165,7 +254,7 @@
     if(!d) return;
     var state = d.event === 'onStateChange' ? d.info : (d.info && typeof d.info.playerState === 'number' ? d.info.playerState : null);
     if(state === 0) play(nextVid());
-    if(state === 1 && !ytReady){ ytReady = true; if(soundOn && !held){ cmd('unMute'); cmd('setVolume', [85]); } }
+    if(state === 1 && !ytReady){ ytReady = true; if(soundOn && !held){ cmd('unMute'); cmd('setVolume', [SET.musicVol]); } }
   });
   elS.addEventListener('click', function(){ setSound(!soundOn); });
   document.getElementById('vbNext').addEventListener('click', function(){ play(nextVid()); });
@@ -176,8 +265,19 @@
     if(!soundOn) setSound(true);
     document.removeEventListener('pointerdown', firstTap);
   });
+  /* Settings hooks: music master/volume + background-video on/off */
+  window.JPApplyMusic = function(){
+    if(!SET.musicOn){ if(soundOn) setSound(false); else cmd('mute'); return; }
+    cmd('setVolume', [SET.musicVol]);
+    if(soundOn && !held){ cmd('unMute'); cmd('setVolume', [SET.musicVol]); }
+  };
+  window.JPApplyBgVideo = function(){
+    if(!SET.bgVideo) cmd('pauseVideo');
+    else if(!document.hidden) cmd('playVideo');
+  };
+  if(!SET.bgVideo) cmd('pauseVideo');
   window.JPBG = {
-    hold: function(on){ held = !!on; if(held) cmd('mute'); else if(soundOn){ cmd('unMute'); cmd('setVolume', [85]); cmd('playVideo'); } },
+    hold: function(on){ held = !!on; if(held) cmd('mute'); else if(soundOn){ cmd('unMute'); cmd('setVolume', [SET.musicVol]); cmd('playVideo'); } },
     soundOn: function(){ setSound(true); },
     playId: function(id){ for(var i = 0; i < VIDS.length; i++) if(VIDS[i].id === id){ play(VIDS[i]); setSound(true); return; } },
     list: VIDS

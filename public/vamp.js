@@ -28,7 +28,7 @@
       ac = ac || new AC();
       if(ac.state === 'suspended') ac.resume();
       var t = ac.currentTime, g = ac.createGain();
-      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05, t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + .9);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05 * ((typeof window.JPSFX === 'function') ? window.JPSFX() : 1), t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + .9);
       g.connect(ac.destination);
       [55, 82.4, 110.0, 130.8].forEach(function(f){
         var o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = (Math.random() - .5) * 14;

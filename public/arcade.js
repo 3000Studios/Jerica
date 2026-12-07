@@ -633,7 +633,7 @@
         makeCanvas();
         var P = [{c: '#c8143c', n: 'blood', f: 196}, {c: '#5aa2ff', n: 'frost', f: 262}, {c: '#9b5cff', n: 'shadow', f: 330}, {c: '#3cff6b', n: 'slime', f: 392}];
         var seq = [], idx = 0, state = 'show', showI = 0, timer = .8, lit = -1, litT = 0, round = 0, goal = 7, ac = null;
-        function tone(f){ try{ var AC = window.AudioContext || window.webkitAudioContext; ac = ac || new AC(); var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.07, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .35); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .4); }catch(e){} }
+        function tone(f){ try{ var AC = window.AudioContext || window.webkitAudioContext; ac = ac || new AC(); var t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.07 * ((typeof window.JPSFX === 'function') ? window.JPSFX() : 1), t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .35); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .4); }catch(e){} }
         function geo(i){ var cw = GW / 2, rh = (GH - 20) / 2, x = cw * ((i % 2) + .5), y = 20 + rh * ((i / 2 | 0) + .5), r = Math.min(cw, rh) * .34; return {x: x, y: y, r: r}; }
         function next(){ round++; seq.push(Math.random() * 4 | 0); idx = 0; state = 'show'; showI = 0; timer = .9; }
         next();
